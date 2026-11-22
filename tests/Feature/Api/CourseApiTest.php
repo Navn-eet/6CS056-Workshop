@@ -84,19 +84,17 @@ it('shows a single course', function () {
 it('returns 404 for an unknown course', function () {
     $response = $this->getJson('/api/courses/999999');
 
-    $response->assertNotFound();
-
-    expect(Course::find(999999))->toBeNull();
+    // No row carries this id, so only the lookup can produce the 404.
+    expect($response->status())->toBe(404);
 });
 
 it('returns 404 for a course id with a non-numeric suffix', function () {
     $course = Course::factory()->create();
 
-    $response = $this->getJson("/api/courses/{$course->id}abc");
-
-    $response->assertNotFound();
-
-    expect(Course::find($course->id))->not->toBeNull();
+    // The bare id resolves, so the 404 is the route pattern rejecting the
+    // suffix rather than a missing record.
+    expect($this->getJson("/api/courses/{$course->id}")->status())->toBe(200)
+        ->and($this->getJson("/api/courses/{$course->id}abc")->status())->toBe(404);
 });
 
 it('stores a valid course and returns 201 with the created resource', function () {
@@ -201,6 +199,25 @@ it('stores is_active as false when the payload sends false', function () {
     expect($response->json('data.is_active'))->toBeFalse();
 });
 
+it('defaults is_active to true when the payload omits it', function () {
+    // `is_active` is optional, so `validated()` never carries it: the column
+    // default writes 1 while the in-memory model has no attribute at all. Only
+    // a re-read after the insert puts `true` in the 201 body rather than null.
+    $payload = courseApiPayload();
+    unset($payload['is_active']);
+
+    $response = $this->postJson('/api/courses', $payload);
+
+    $response->assertCreated();
+
+    expect($response->json('data.is_active'))->toBeTrue();
+
+    $this->assertDatabaseHas('courses', [
+        'id' => $response->json('data.id'),
+        'is_active' => 1,
+    ]);
+});
+
 it('updates a course and reflects the change in the response and the database', function () {
     $course = Course::factory()->create([
         'name' => 'Advanced Laravel',
@@ -294,9 +311,8 @@ it('deletes a course and returns 204 with no body', function () {
 it('returns 404 when deleting an unknown course', function () {
     $response = $this->deleteJson('/api/courses/999999');
 
-    $response->assertNotFound();
-
-    expect(Course::count())->toBe(0);
+    // The table was never populated, so only the lookup can produce the 404.
+    expect($response->status())->toBe(404);
 });
 
 it('rejects an invalid difficulty at the database level', function () {

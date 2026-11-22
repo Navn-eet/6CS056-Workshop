@@ -76,21 +76,17 @@ it('shows a single student', function () {
 it('returns 404 for an unknown student', function () {
     $response = $this->getJson('/api/students/999999');
 
-    $response->assertNotFound();
-
-    expect(Student::find(999999))->toBeNull();
+    // No row carries this id, so only the lookup can produce the 404.
+    expect($response->status())->toBe(404);
 });
 
 it('returns 404 for a student id with a non-numeric suffix', function () {
     $student = Student::factory()->create();
 
-    $response = $this->getJson("/api/students/{$student->id}abc");
-
-    $response->assertNotFound();
-
     // The row exists, so the 404 comes from the route pattern rather than a
     // missing record.
-    expect(Student::find($student->id))->not->toBeNull();
+    expect($this->getJson("/api/students/{$student->id}")->status())->toBe(200)
+        ->and($this->getJson("/api/students/{$student->id}abc")->status())->toBe(404);
 });
 
 it('stores a valid student and returns 201 with the created resource', function () {
@@ -239,7 +235,6 @@ it('deletes a student and returns 204 with no body', function () {
 it('returns 404 when deleting an unknown student', function () {
     $response = $this->deleteJson('/api/students/999999');
 
-    $response->assertNotFound();
-
-    expect(Student::count())->toBe(0);
+    // The table was never populated, so only the lookup can produce the 404.
+    expect($response->status())->toBe(404);
 });
