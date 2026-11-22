@@ -26,7 +26,7 @@ class CourseController extends Controller
     {
         $course = Course::create($request->validated());
 
-        return (new CourseResource($course))->response()->setStatusCode(201);
+        return (new CourseResource($course->fresh()))->response()->setStatusCode(201);
     }
 
     /**
