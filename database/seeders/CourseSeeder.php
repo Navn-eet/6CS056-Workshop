@@ -3,15 +3,18 @@
 namespace Database\Seeders;
 
 use App\Models\Course;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class CourseSeeder extends Seeder
 {
     /**
-     * Seed the course catalogue.
+     * Seed the course catalogue, owned by the seeded staff account.
      */
     public function run(): void
     {
+        $owner = User::where('email', 'staff@example.com')->firstOrFail();
+
         $courses = [
             [
                 'name' => 'Full-Stack Web Development',
@@ -64,7 +67,14 @@ class CourseSeeder extends Seeder
         ];
 
         foreach ($courses as $course) {
-            Course::updateOrCreate(['name' => $course['name']], $course);
+            $model = Course::firstOrNew([
+                'name' => $course['name'],
+                'user_id' => $owner->id,
+            ]);
+
+            $model->fill($course);
+            $model->user_id = $owner->id;
+            $model->save();
         }
     }
 }
