@@ -19,6 +19,7 @@ body {
 .navbar a { color: #ffffff; text-decoration: none; margin-left: 20px; }
 .navbar .brand { font-weight: bold; font-size: 18px; margin-left: 0; }
 .navbar a.active { border-bottom: 2px solid #ffffff; }
+.navbar .inline-form { margin-left: 20px; }
 
 .container { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px; }
 
@@ -42,6 +43,7 @@ th, td { border: 1px solid #cccccc; padding: 8px; text-align: left; }
 .form-group input[type="email"],
 .form-group input[type="date"],
 .form-group input[type="number"],
+.form-group input[type="password"],
 .form-group select,
 .form-group textarea { width: 100%; max-width: 400px; padding: 6px; }
 .form-group.checkbox label { display: inline; }
