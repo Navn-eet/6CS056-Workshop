@@ -78,6 +78,14 @@ else receives a 403 Forbidden response, and the course does not appear in their 
 course list shows every course to an administrator and only their own to a staff member. Students
 have no owner, so any signed-in account can view, edit and delete any student.
 
+## Commands
+
+```bash
+php artisan test --compact                    # run the Pest suite
+vendor/bin/pint --dirty                       # format the PHP files you changed
+curl -H 'Accept: application/json' http://127.0.0.1:8000/api/students
+```
+
 ## Structure
 
 - `app/Http/Controllers/StudentController.php` and `CourseController.php` hold the seven resource
@@ -106,6 +114,50 @@ have no owner, so any signed-in account can view, edit and delete any student.
   accounts: `2026_11_29_021929_add_role_to_user.php` and
   `2026_11_29_021930_add_user_id_foreign_key_in_course.php`. `database/seeders/` holds
   `StudentSeeder`, `AdminSeeder`, `StaffSeeder` and `CourseSeeder`, called from `DatabaseSeeder`.
+
+## API
+
+The API answers under `/api` on the same server and serves the same two registers. It is stateless
+and unauthenticated: its ten routes carry the `api` middleware group and nothing else.
+`routes/api.php` registers them with two `Route::apiResource` calls, and every route name carries an
+`api.` prefix — `api.students.index`, `api.courses.destroy`.
+
+| Method | Path | Success |
+|---|---|---|
+| `GET` | `/api/students`, `/api/courses` | `200`, `{"data": [...]}` |
+| `POST` | `/api/students`, `/api/courses` | `201`, the created record |
+| `GET` | `/api/students/{student}`, `/api/courses/{course}` | `200`, the record |
+| `PUT`, `PATCH` | the same two paths | `200`, the updated record |
+| `DELETE` | the same two paths | `204`, empty body |
+
+A body that fails validation answers `422` with the field errors. An id that matches no record, or
+one that is not a number, answers `404`. Errors under `/api` are always JSON, because
+`bootstrap/app.php` sets `shouldRenderJsonWhen` for the path, so the result does not depend on the
+`Accept` header.
+
+A request and its response:
+
+```bash
+curl -H 'Accept: application/json' http://127.0.0.1:8000/api/students/2
+```
+
+```json
+{
+  "data": {
+    "id": 2,
+    "name": "Kavindi Fernando",
+    "email": "kavindi.fernando@example.com",
+    "phone": "0712345678",
+    "address": "45 Galle Road, Colombo 03",
+    "date_of_birth": "2003-09-02",
+    "age": 23
+  }
+}
+```
+
+A course response carries `created_at` and `updated_at` and has no `age`; a student response carries
+`age`, computed from `date_of_birth`, and has no timestamps. `fee` comes back as a string, because
+the column is cast to `decimal:2`.
 
 ## Tests
 
