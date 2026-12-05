@@ -21,6 +21,8 @@ function studentPayload(array $overrides = []): array
 }
 
 it('lists every student on the index page', function () {
+    signIn();
+
     Student::factory()->create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
     Student::factory()->create(['name' => 'Alan Turing', 'email' => 'alan@example.com']);
 
@@ -34,6 +36,8 @@ it('lists every student on the index page', function () {
 });
 
 it('renders the create form', function () {
+    signIn();
+
     $response = $this->get('/students/create');
 
     $response->assertOk()->assertSee('Create Student');
@@ -42,6 +46,8 @@ it('renders the create form', function () {
 });
 
 it('stores a valid student and redirects to the index', function () {
+    signIn();
+
     $response = $this->post('/students', studentPayload());
 
     $response->assertRedirect('/students');
@@ -59,6 +65,8 @@ it('stores a valid student and redirects to the index', function () {
 });
 
 it('stores NULL rather than an empty string for blank optionals', function () {
+    signIn();
+
     $this->post('/students', studentPayload([
         'address' => '',
         'date_of_birth' => '',
@@ -79,6 +87,8 @@ it('stores NULL rather than an empty string for blank optionals', function () {
 });
 
 it('stores a submitted date of birth as a date', function () {
+    signIn();
+
     $this->post('/students', studentPayload(['date_of_birth' => '2001-02-03']))
         ->assertRedirect('/students');
 
@@ -91,6 +101,8 @@ it('stores a submitted date of birth as a date', function () {
 it('rejects a future date of birth', function () {
     // Computed, not a calendar date: a hard-coded one stops being in the future
     // the day it arrives, and the test would then pass for the wrong reason.
+    signIn();
+
     $tomorrow = Carbon::tomorrow()->toDateString();
 
     $response = $this->from('/students/create')->post('/students', studentPayload([
@@ -109,6 +121,8 @@ it('rejects a future date of birth', function () {
 
 it('accepts a date of birth of today, the before_or_equal boundary', function () {
     // `before:today` would reject this while every other date test still passed.
+    signIn();
+
     $this->post('/students', studentPayload([
         'date_of_birth' => Carbon::today()->toDateString(),
     ]))->assertRedirect('/students')
@@ -119,6 +133,8 @@ it('accepts a date of birth of today, the before_or_equal boundary', function ()
 });
 
 it('rejects a student with no name', function () {
+    signIn();
+
     $payload = studentPayload();
     unset($payload['name']);
 
@@ -131,6 +147,8 @@ it('rejects a student with no name', function () {
 });
 
 it('rejects a duplicate email on store', function () {
+    signIn();
+
     Student::factory()->create(['email' => 'taken@example.com']);
 
     $response = $this->from('/students/create')->post('/students', studentPayload([
@@ -143,6 +161,8 @@ it('rejects a duplicate email on store', function () {
 });
 
 it('reports a duplicate email that arrives after the unique rule ran as an email error', function () {
+    signIn();
+
     $email = 'raced@example.com';
 
     expect(Student::where('email', $email)->exists())->toBeFalse();
@@ -179,6 +199,8 @@ it('reports a duplicate email that arrives after the unique rule ran as an email
 });
 
 it('rejects a malformed email on store', function () {
+    signIn();
+
     $response = $this->from('/students/create')->post('/students', studentPayload([
         'email' => 'not-an-email',
     ]));
@@ -189,6 +211,8 @@ it('rejects a malformed email on store', function () {
 });
 
 it('preserves the typed name when validation fails', function () {
+    signIn();
+
     $this->followingRedirects()
         ->from('/students/create')
         ->post('/students', studentPayload([
@@ -205,6 +229,8 @@ it('preserves the typed name when validation fails', function () {
 it('shows a single student', function () {
     // The requested record is the second row: a detail page that rendered the
     // first student instead of the bound one would show Alan and fail here.
+    signIn();
+
     Student::factory()->create([
         'name' => 'Alan Turing',
         'email' => 'alan@example.com',
@@ -228,6 +254,8 @@ it('shows a single student', function () {
 });
 
 it('returns 404 for an unknown student', function () {
+    signIn();
+
     $response = $this->get('/students/999999');
 
     $response->assertNotFound();
@@ -236,6 +264,8 @@ it('returns 404 for an unknown student', function () {
 });
 
 it('prefills the edit form with the student data', function () {
+    signIn();
+
     $student = Student::factory()->create([
         'name' => 'Ada Lovelace',
         'email' => 'ada@example.com',
@@ -251,6 +281,8 @@ it('prefills the edit form with the student data', function () {
 });
 
 it('updates a student and redirects to the detail page', function () {
+    signIn();
+
     $student = Student::factory()->create([
         'email' => 'ada@example.com',
         'phone' => '07000000001',
@@ -274,6 +306,8 @@ it('updates a student and redirects to the detail page', function () {
 });
 
 it('allows a student to keep their own email on update', function () {
+    signIn();
+
     $student = Student::factory()->create(['email' => 'ada@example.com']);
 
     $response = $this->put("/students/{$student->id}", studentPayload([
@@ -291,6 +325,8 @@ it('allows a student to keep their own email on update', function () {
 });
 
 it('rejects another student email on update', function () {
+    signIn();
+
     $student = Student::factory()->create(['email' => 'ada@example.com']);
     $other = Student::factory()->create(['email' => 'alan@example.com']);
 
@@ -307,6 +343,8 @@ it('rejects another student email on update', function () {
 });
 
 it('rejects an update with no name', function () {
+    signIn();
+
     $student = Student::factory()->create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
 
     $payload = studentPayload(['email' => 'ada@example.com']);
@@ -320,6 +358,8 @@ it('rejects an update with no name', function () {
 });
 
 it('stores NULL rather than an empty string for blank optionals on update', function () {
+    signIn();
+
     $student = Student::factory()->create([
         'address' => '12 Analytical Way',
         'date_of_birth' => '1990-12-10',
@@ -338,6 +378,8 @@ it('stores NULL rather than an empty string for blank optionals on update', func
 });
 
 it('deletes a student', function () {
+    signIn();
+
     $student = Student::factory()->create();
 
     $this->delete("/students/{$student->id}")
@@ -349,6 +391,8 @@ it('deletes a student', function () {
 });
 
 it('accepts a name of exactly 255 characters', function () {
+    signIn();
+
     $name = str_repeat('a', 255);
 
     $this->post('/students', studentPayload(['name' => $name]))
@@ -358,6 +402,8 @@ it('accepts a name of exactly 255 characters', function () {
 });
 
 it('rejects a name longer than 255 characters', function () {
+    signIn();
+
     $response = $this->from('/students/create')->post('/students', studentPayload([
         'name' => str_repeat('a', 256),
     ]));
@@ -368,6 +414,8 @@ it('rejects a name longer than 255 characters', function () {
 });
 
 it('enforces the 500-character address boundary on store', function () {
+    signIn();
+
     $address = str_repeat('a', 500);
 
     $this->post('/students', studentPayload(['address' => $address]))
@@ -387,6 +435,8 @@ it('enforces the 500-character address boundary on store', function () {
 });
 
 it('rejects an address longer than 500 characters on update', function () {
+    signIn();
+
     $student = Student::factory()->create([
         'email' => 'ada@example.com',
         'address' => '12 Analytical Way',
@@ -408,6 +458,8 @@ it('rejects an address longer than 500 characters on update', function () {
 });
 
 it('reports a duplicate email that arrives after the unique rule ran as an email error on update', function () {
+    signIn();
+
     $student = Student::factory()->create(['email' => 'ada@example.com']);
     $email = 'raced@example.com';
 
@@ -464,8 +516,10 @@ it('rejects a duplicate email at the database level', function () {
 */
 
 it('renders the shared layout on every page', function () {
+    $user = signIn();
+
     $student = Student::factory()->create();
-    $course = Course::factory()->create();
+    $course = Course::factory()->create(['user_id' => $user->id]);
 
     $pages = [
         '/',
@@ -498,6 +552,8 @@ it('marks the current section in the navbar and only that section', function () 
     // The active class is request()->routeIs('students.*' / 'courses.*'); a broken
     // pattern leaves both links inactive or both active, which looks identical in a
     // browser until the user notices the wrong tab is highlighted.
+    signIn();
+
     $activeSection = function (string $content): string {
         $start = strpos($content, '<nav class="navbar">');
         $nav = substr($content, $start, strpos($content, '</nav>', $start) - $start);
@@ -516,6 +572,8 @@ it('marks the current section in the navbar and only that section', function () 
 });
 
 it('renders the same five student fields on the create and edit forms', function () {
+    signIn();
+
     $student = Student::factory()->create();
 
     $fields = ['name', 'email', 'phone', 'address', 'date_of_birth'];
@@ -530,6 +588,8 @@ it('renders the same five student fields on the create and edit forms', function
 });
 
 it('posts the edit form through PUT to the update route', function () {
+    signIn();
+
     $student = Student::factory()->create();
 
     $content = $this->get("/students/{$student->id}/edit")->assertOk()->getContent();
@@ -540,6 +600,8 @@ it('posts the edit form through PUT to the update route', function () {
 });
 
 it('renders the delete component contract on the student list', function () {
+    signIn();
+
     $student = Student::factory()->create();
 
     $content = $this->get('/students')->assertOk()->getContent();
@@ -556,6 +618,8 @@ it('renders the delete component contract on the student list', function () {
 });
 
 it('renders validation errors through the form input component', function () {
+    signIn();
+
     $response = $this->followingRedirects()
         ->from('/students/create')
         ->post('/students', studentPayload([
@@ -573,6 +637,8 @@ it('renders validation errors through the form input component', function () {
 });
 
 it('renders the age and the formatted date of birth on the detail page', function () {
+    signIn();
+
     $birthDate = Carbon::now()->subYears(30)->subDay();
 
     $student = Student::factory()->create([
@@ -588,6 +654,8 @@ it('renders the age and the formatted date of birth on the detail page', functio
 });
 
 it('renders Not available when the student has no date of birth', function () {
+    signIn();
+
     $student = Student::factory()->create(['date_of_birth' => null]);
 
     $content = $this->get("/students/{$student->id}")->assertOk()->getContent();

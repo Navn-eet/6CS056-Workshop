@@ -18,12 +18,16 @@ function coursePayload(array $overrides = []): array
 }
 
 it('lists every course on the index page with a formatted fee', function () {
+    $user = signIn();
+
     Course::factory()->create([
+        'user_id' => $user->id,
         'name' => 'Advanced Laravel',
         'fee' => 25000,
         'difficulty' => 'Hard',
     ]);
     Course::factory()->create([
+        'user_id' => $user->id,
         'name' => 'Intro to PHP',
         'fee' => 1234.5,
         'difficulty' => 'Easy',
@@ -40,6 +44,8 @@ it('lists every course on the index page with a formatted fee', function () {
 });
 
 it('renders the create form', function () {
+    signIn();
+
     $response = $this->get('/courses/create');
 
     $response->assertOk()->assertSee('Create Course');
@@ -48,12 +54,15 @@ it('renders the create form', function () {
 });
 
 it('stores a valid course with every typed column persisted', function () {
+    $user = signIn();
+
     $response = $this->post('/courses', coursePayload());
 
     $response->assertRedirect('/courses');
     $response->assertSessionHasNoErrors();
 
     $this->assertDatabaseHas('courses', [
+        'user_id' => $user->id,
         'name' => 'Advanced Laravel',
         'duration' => 12,
         'fee' => '25000.00',
@@ -70,6 +79,8 @@ it('stores a valid course with every typed column persisted', function () {
 });
 
 it('rejects an unknown difficulty on store', function () {
+    signIn();
+
     $response = $this->from('/courses/create')->post('/courses', coursePayload([
         'difficulty' => 'Impossible',
     ]));
@@ -80,6 +91,8 @@ it('rejects an unknown difficulty on store', function () {
 });
 
 it('rejects a negative fee on store', function () {
+    signIn();
+
     $response = $this->from('/courses/create')->post('/courses', coursePayload([
         'fee' => '-1',
     ]));
@@ -90,6 +103,8 @@ it('rejects a negative fee on store', function () {
 });
 
 it('rejects a duration of zero on store', function () {
+    signIn();
+
     $response = $this->from('/courses/create')->post('/courses', coursePayload([
         'duration' => 0,
     ]));
@@ -100,6 +115,8 @@ it('rejects a duration of zero on store', function () {
 });
 
 it('rejects a missing description on store', function () {
+    signIn();
+
     $payload = coursePayload();
     unset($payload['description']);
 
@@ -111,6 +128,8 @@ it('rejects a missing description on store', function () {
 });
 
 it('stores a posted is_active of 0 as false', function () {
+    signIn();
+
     $this->post('/courses', coursePayload(['is_active' => '0']))
         ->assertRedirect('/courses');
 
@@ -122,6 +141,8 @@ it('stores a posted is_active of 0 as false', function () {
 });
 
 it('renders the hidden is_active 0 before the checkbox so an unchecked box submits', function () {
+    signIn();
+
     $content = $this->get('/courses/create')->assertOk()->getContent();
 
     $hiddenAt = strpos($content, '<input type="hidden" name="is_active" value="0">');
@@ -139,11 +160,15 @@ it('renders the hidden is_active 0 before the checkbox so an unchecked box submi
 it('shows a single course', function () {
     // The requested record is the second row: a detail page that rendered the
     // first course instead of the bound one would show Intro and fail here.
+    $user = signIn();
+
     Course::factory()->create([
+        'user_id' => $user->id,
         'name' => 'Intro to PHP',
         'description' => 'A gentle introduction.',
     ]);
     $course = Course::factory()->create([
+        'user_id' => $user->id,
         'name' => 'Advanced Laravel',
         'description' => 'Deep dive into the framework internals.',
     ]);
@@ -162,6 +187,8 @@ it('shows a single course', function () {
 });
 
 it('returns 404 for an unknown course', function () {
+    signIn();
+
     $response = $this->get('/courses/999999');
 
     $response->assertNotFound();
@@ -170,7 +197,10 @@ it('returns 404 for an unknown course', function () {
 });
 
 it('prefills the edit form with the course data', function () {
+    $user = signIn();
+
     $course = Course::factory()->create([
+        'user_id' => $user->id,
         'name' => 'Advanced Laravel',
         'duration' => 12,
         'fee' => 25000,
@@ -187,7 +217,10 @@ it('prefills the edit form with the course data', function () {
 });
 
 it('updates every course field', function () {
+    $user = signIn();
+
     $course = Course::factory()->create([
+        'user_id' => $user->id,
         'name' => 'Intro to PHP',
         'duration' => 8,
         'fee' => 10000,
@@ -218,7 +251,9 @@ it('updates every course field', function () {
 });
 
 it('rejects an unknown difficulty on update', function () {
-    $course = Course::factory()->create(['difficulty' => 'Easy']);
+    $user = signIn();
+
+    $course = Course::factory()->create(['user_id' => $user->id, 'difficulty' => 'Easy']);
 
     $response = $this->put("/courses/{$course->id}", coursePayload([
         'difficulty' => 'Impossible',
@@ -230,7 +265,9 @@ it('rejects an unknown difficulty on update', function () {
 });
 
 it('rejects a duration of zero on update', function () {
-    $course = Course::factory()->create(['duration' => 8]);
+    $user = signIn();
+
+    $course = Course::factory()->create(['user_id' => $user->id, 'duration' => 8]);
 
     $response = $this->put("/courses/{$course->id}", coursePayload([
         'duration' => 0,
@@ -242,7 +279,9 @@ it('rejects a duration of zero on update', function () {
 });
 
 it('rejects an update with no name', function () {
-    $course = Course::factory()->create(['name' => 'Intro to PHP']);
+    $user = signIn();
+
+    $course = Course::factory()->create(['user_id' => $user->id, 'name' => 'Intro to PHP']);
 
     $payload = coursePayload();
     unset($payload['name']);
@@ -255,6 +294,8 @@ it('rejects an update with no name', function () {
 });
 
 it('accepts a duration of exactly 520 weeks', function () {
+    signIn();
+
     $this->post('/courses', coursePayload(['duration' => 520]))
         ->assertRedirect('/courses');
 
@@ -264,6 +305,8 @@ it('accepts a duration of exactly 520 weeks', function () {
 it('accepts a duration beyond a full year', function () {
     // 521 weeks is past the old 520 rule ceiling but well inside the
     // unsignedInteger column, which is the only thing bounding duration now.
+    signIn();
+
     $this->post('/courses', coursePayload(['duration' => 521]))
         ->assertRedirect('/courses')
         ->assertSessionHasNoErrors();
@@ -276,6 +319,8 @@ it('accepts a duration beyond a full year', function () {
 it('stores a duration of exactly 4294967295, the int unsigned ceiling', function () {
     // 4294967295 is the largest value an unsignedInteger column accepts. The
     // rule must let it through: capping below the column rejects a valid row.
+    signIn();
+
     $this->post('/courses', coursePayload(['duration' => 4294967295]))
         ->assertRedirect('/courses')
         ->assertSessionHasNoErrors();
@@ -286,6 +331,8 @@ it('stores a duration of exactly 4294967295, the int unsigned ceiling', function
 });
 
 it('rejects a duration above the int unsigned ceiling on store', function () {
+    signIn();
+
     $response = $this->from('/courses/create')->post('/courses', coursePayload([
         'duration' => 4294967296,
     ]));
@@ -296,6 +343,8 @@ it('rejects a duration above the int unsigned ceiling on store', function () {
 });
 
 it('accepts a fee of zero', function () {
+    signIn();
+
     $this->post('/courses', coursePayload(['fee' => '0']))
         ->assertRedirect('/courses');
 
@@ -303,6 +352,8 @@ it('accepts a fee of zero', function () {
 });
 
 it('stores a fee of exactly 999999.99, the decimal(8,2) ceiling', function () {
+    signIn();
+
     $this->post('/courses', coursePayload(['fee' => '999999.99']))
         ->assertRedirect('/courses')
         ->assertSessionHasNoErrors();
@@ -313,6 +364,8 @@ it('stores a fee of exactly 999999.99, the decimal(8,2) ceiling', function () {
 });
 
 it('rejects a fee above the decimal ceiling on store', function () {
+    signIn();
+
     $response = $this->from('/courses/create')->post('/courses', coursePayload([
         'fee' => '1000000',
     ]));
@@ -323,7 +376,9 @@ it('rejects a fee above the decimal ceiling on store', function () {
 });
 
 it('rejects a fee above the decimal ceiling on update', function () {
-    $course = Course::factory()->create(['fee' => 10000]);
+    $user = signIn();
+
+    $course = Course::factory()->create(['user_id' => $user->id, 'fee' => 10000]);
 
     $response = $this->put("/courses/{$course->id}", coursePayload([
         'fee' => '1000000',
@@ -335,7 +390,9 @@ it('rejects a fee above the decimal ceiling on update', function () {
 });
 
 it('deletes a course', function () {
-    $course = Course::factory()->create();
+    $user = signIn();
+
+    $course = Course::factory()->create(['user_id' => $user->id]);
 
     $this->delete("/courses/{$course->id}")
         ->assertRedirect('/courses');
@@ -346,7 +403,9 @@ it('deletes a course', function () {
 });
 
 it('renders the same six course fields on the create and edit forms', function () {
-    $course = Course::factory()->create();
+    $user = signIn();
+
+    $course = Course::factory()->create(['user_id' => $user->id]);
 
     $fields = ['name', 'description', 'duration', 'fee', 'difficulty', 'is_active'];
 
@@ -360,7 +419,9 @@ it('renders the same six course fields on the create and edit forms', function (
 });
 
 it('posts the edit form through PUT to the update route', function () {
-    $course = Course::factory()->create();
+    $user = signIn();
+
+    $course = Course::factory()->create(['user_id' => $user->id]);
 
     $content = $this->get("/courses/{$course->id}/edit")->assertOk()->getContent();
 
@@ -370,7 +431,9 @@ it('posts the edit form through PUT to the update route', function () {
 });
 
 it('renders the delete component contract on the course list', function () {
-    $course = Course::factory()->create();
+    $user = signIn();
+
+    $course = Course::factory()->create(['user_id' => $user->id]);
 
     $content = $this->get('/courses')->assertOk()->getContent();
 
@@ -389,6 +452,8 @@ it('renders course validation errors through the extended layout', function () {
     // The other course tests stop at the session bag. Only a followed redirect renders
     // the @error block inside the partial, inside @section('content'), inside the slot
     // that layouts/app hands to the component — the path only the course pages use.
+    signIn();
+
     $response = $this->followingRedirects()
         ->from('/courses/create')
         ->post('/courses', coursePayload(['name' => '']))

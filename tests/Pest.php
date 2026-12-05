@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Tests\TestCase;
 
 /*
@@ -15,3 +16,12 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->in('Feature');
+
+function signIn(?User $user = null): User
+{
+    $user ??= User::factory()->create();
+
+    test()->actingAs($user);
+
+    return $user;
+}
