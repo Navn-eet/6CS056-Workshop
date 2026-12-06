@@ -5,15 +5,17 @@
 @section('content')
     <h1>Courses</h1>
 
-    <a href="{{ route('courses.create') }}" class="btn">Create Course</a>
+    <div class="list-toolbar">
+        <div class="form-group">
+            <label for="course-search">Search Courses</label>
+            <input
+                type="search"
+                id="course-search"
+                placeholder="Search by course name..."
+            >
+        </div>
 
-    <div class="form-group">
-        <label for="course-search">Search Courses</label>
-        <input
-            type="search"
-            id="course-search"
-            placeholder="Search by course name..."
-        >
+        <a href="{{ route('courses.create') }}" class="btn">Create Course</a>
     </div>
 
     <table>

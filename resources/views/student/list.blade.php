@@ -1,11 +1,13 @@
 <x-layouts.app title="Students">
     <h1>Students</h1>
 
-    <a href="{{ route('students.create') }}" class="btn">Create Student</a>
+    <div class="list-toolbar">
+        <div class="form-group">
+            <label for="student-search">Search Students</label>
+            <input type="search" id="student-search" placeholder="Search students...">
+        </div>
 
-    <div class="form-group">
-        <label for="student-search">Search Students</label>
-        <input type="search" id="student-search" placeholder="Search students...">
+        <a href="{{ route('students.create') }}" class="btn">Create Student</a>
     </div>
 
     <table>
