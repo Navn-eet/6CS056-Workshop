@@ -9,4 +9,11 @@ Route::pattern('course', '[0-9]+');
 
 Route::apiResource('students', StudentController::class)->names('api.students');
 
-Route::apiResource('courses', CourseController::class)->names('api.courses');
+Route::apiResource('courses', CourseController::class)
+    ->only(['index', 'show'])
+    ->names('api.courses');
+
+Route::apiResource('courses', CourseController::class)
+    ->only(['store', 'update', 'destroy'])
+    ->names('api.courses')
+    ->middleware('auth:sanctum');
