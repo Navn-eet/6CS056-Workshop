@@ -3,18 +3,20 @@
 @section('title', 'Create Course')
 
 @section('content')
-    <h1 class="mb-1 text-2xl font-semibold text-gray-900">Create Course</h1>
-    <p class="mb-6 text-sm text-gray-500">Add a new course to the training catalogue.</p>
+    <div class="w-full max-w-2xl mx-auto">
+        <h1 class="mb-1 text-2xl font-semibold text-gray-900">Create Course</h1>
+        <p class="mb-6 text-sm text-gray-500">Add a new course to the training catalogue.</p>
 
-    <form action="{{ route('courses.store') }}" method="POST" novalidate
-          class="w-full max-w-2xl rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-        @csrf
+        <form action="{{ route('courses.store') }}" method="POST" novalidate
+              class="w-full max-w-2xl rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+            @csrf
 
-        @include('course._form')
+            @include('course._form')
 
-        <div class="mt-6 flex flex-wrap items-center gap-3">
-            <button type="submit" class="inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 cursor-pointer">Create Course</button>
-            <a href="{{ route('courses.index') }}" class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</a>
-        </div>
-    </form>
+            <div class="mt-6 flex flex-wrap items-center gap-3">
+                <button type="submit" class="inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 cursor-pointer">Create Course</button>
+                <a href="{{ route('courses.index') }}" class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</a>
+            </div>
+        </form>
+    </div>
 @endsection
