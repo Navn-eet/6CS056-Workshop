@@ -13,16 +13,16 @@ owner, so it is shared by the whole institute.
 
 - PHP 8.3 or newer, with Composer 2; tested on PHP 8.5.4.
 - MySQL 8, reachable at `127.0.0.1:3306`.
-- No Node, and no asset build. Every page serves `public/css/app.css` through `asset()`, and no view
-  uses `@vite`.
+- Node.js and npm, for the Vite build that compiles the Tailwind stylesheet.
 
 ## Clone and install
 
 ```bash
 git clone https://github.com/Navn-eet/6CS056-Workshop.git
 cd 6CS056-Workshop
-git switch workshop-04
+git switch workshop-06
 composer install
+npm install
 cp .env.example .env
 php artisan key:generate
 ```
@@ -40,12 +40,29 @@ CREATE DATABASE WorkshopDB CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE DATABASE WorkshopDB_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-## Start it
+Last, build the stylesheet. `resources/css/app.css` is compiled by Vite into `public/build/`, and
+neither `public/build/` nor `node_modules/` is committed, so every clone builds it once:
 
 ```bash
+npm run build
+```
+
+`npm run dev` does the same in watch mode while you work on the views.
+
+## Start it
+
+A fresh checkout runs these in order:
+
+```bash
+composer install
+npm install
+npm run build
 php artisan migrate --seed
 php artisan serve
 ```
+
+`npm run dev` replaces `npm run build` while developing. Without a build, `@vite` has no manifest to
+resolve and the pages cannot load their assets.
 
 Then open <http://127.0.0.1:8000>. The seeders leave six students, six courses and the two accounts
 listed below. All six courses belong to the staff account; one of them, Digital Marketing, is
@@ -102,10 +119,15 @@ curl -H 'Accept: application/json' http://127.0.0.1:8000/api/students
   `Route::resource` registrations.
 - Views: `auth/login.blade.php` and `auth/register.blade.php`.
   `resources/views/components/layouts/app.blade.php` holds the only `<head>`, navbar and footer and
-  loads `public/css/app.css` with `asset()`. Student pages use `<x-layouts.app title="...">`; course
-  pages `@extends('layouts.app')`, whose layout renders that same component. The navbar in
-  `resources/views/partials/navbar.blade.php` shows both registers and a sign-out button to a
-  signed-in account, and sign-in and registration to a visitor.
+  loads the stylesheet with `@vite(['resources/css/app.css', 'resources/js/app.js'])`. Student pages
+  use `<x-layouts.app title="...">`; course pages `@extends('layouts.app')`, whose layout renders
+  that same component. The navbar in `resources/views/partials/navbar.blade.php` shows both
+  registers and a sign-out button to a signed-in account, and sign-in and registration to a visitor.
+- Styling: `resources/css/app.css` imports Tailwind, points `@source` at the pagination views and
+  the compiled Blade, and defines the `.navbar`, `.brand`, `.footer`, `.active` and `.error`
+  components the markup keeps; the views themselves are styled with Tailwind utility classes.
+  `vite.config.js` feeds that file and `resources/js/app.js` into Laravel's Vite plugin with
+  Tailwind's, and `package.json` holds the `dev` and `build` scripts.
 - Each resource has one form partial — `student/_form.blade.php`, reached through the
   `resources/views/components/students/form.blade.php` component, and `course/_form.blade.php`,
   included directly by the create and edit pages. Inputs, textareas, alerts and delete buttons are
@@ -166,3 +188,18 @@ which `phpunit.xml` sets. The suite is 119 tests and 565 assertions: the create,
 delete paths for both registers, the numeric route patterns and the 404s they produce, sign-in,
 registration and sign-out, and the ownership rules — a 403 for another account's course, and the
 course list each role receives.
+
+| Create | Command |
+|---|---|
+| Basic controller | `php artisan make:controller StudentController` |
+| Web CRUD controller | `php artisan make:controller StudentController --resource` |
+| API CRUD controller | `php artisan make:controller Api/StudentController --api` |
+| Model | `php artisan make:model Student` |
+| Model with migration | `php artisan make:model Student -m` |
+| Migration | `php artisan make:migration create_students_table` |
+| Seeder | `php artisan make:seeder StudentSeeder` |
+| Factory | `php artisan make:factory StudentFactory --model=Student` |
+| Form request | `php artisan make:request Student/StoreStudentRequest` |
+| JSON resource | `php artisan make:resource StudentResource` |
+| Middleware | `php artisan make:middleware CheckRole` |
+| Policy | `php artisan make:policy CoursePolicy --model=Course` |

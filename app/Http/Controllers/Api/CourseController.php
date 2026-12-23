@@ -24,7 +24,7 @@ class CourseController extends Controller
      */
     public function store(StoreCourseRequest $request)
     {
-        $course = Course::create($request->validated());
+        $course = $request->user()->courses()->create($request->validated());
 
         return (new CourseResource($course->fresh()))->response()->setStatusCode(201);
     }

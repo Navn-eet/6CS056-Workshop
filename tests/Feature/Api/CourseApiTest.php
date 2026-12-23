@@ -1,7 +1,8 @@
 <?php
 
 use App\Models\Course;
-use Database\Seeders\CourseSeeder;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 
@@ -20,7 +21,7 @@ function courseApiPayload(array $overrides = []): array
 }
 
 it('lists every course with the contracted keys', function () {
-    $this->seed(CourseSeeder::class);
+    $this->seed(DatabaseSeeder::class);
 
     $response = $this->getJson('/api/courses');
 
@@ -37,7 +38,7 @@ it('lists every course with the contracted keys', function () {
 });
 
 it('renders the seeded fee as a string and is_active as a boolean', function () {
-    $this->seed(CourseSeeder::class);
+    $this->seed(DatabaseSeeder::class);
 
     $data = $this->getJson('/api/courses')->assertOk()->json('data');
 
@@ -98,6 +99,9 @@ it('returns 404 for a course id with a non-numeric suffix', function () {
 });
 
 it('stores a valid course and returns 201 with the created resource', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user, 'sanctum');
+
     $response = $this->postJson('/api/courses', courseApiPayload());
 
     $response->assertCreated()
@@ -113,13 +117,17 @@ it('stores a valid course and returns 201 with the created resource', function (
         'fee' => '25000.00',
         'difficulty' => 'Hard',
         'is_active' => 1,
+        'user_id' => $user->id,
     ]);
 
     expect(Course::count())->toBe(1)
-        ->and($response->json('data.fee'))->toBe('25000.00');
+        ->and($response->json('data.fee'))->toBe('25000.00')
+        ->and(Course::query()->firstOrFail()->user_id)->toBe($user->id);
 });
 
 it('rejects an empty body with 422 naming the required fields', function () {
+    $this->actingAs(User::factory()->create(), 'sanctum');
+
     $response = $this->postJson('/api/courses', []);
 
     $response->assertStatus(422)
@@ -132,6 +140,8 @@ it('rejects an empty body with 422 naming the required fields', function () {
 });
 
 it('rejects an unknown difficulty on store', function () {
+    $this->actingAs(User::factory()->create(), 'sanctum');
+
     $response = $this->postJson('/api/courses', courseApiPayload([
         'difficulty' => 'Impossible',
     ]));
@@ -142,6 +152,8 @@ it('rejects an unknown difficulty on store', function () {
 });
 
 it('rejects a fee above the decimal(8,2) ceiling', function () {
+    $this->actingAs(User::factory()->create(), 'sanctum');
+
     $response = $this->postJson('/api/courses', courseApiPayload([
         'fee' => '1000000',
     ]));
@@ -152,6 +164,8 @@ it('rejects a fee above the decimal(8,2) ceiling', function () {
 });
 
 it('rejects a duration above the unsigned integer ceiling', function () {
+    $this->actingAs(User::factory()->create(), 'sanctum');
+
     $response = $this->postJson('/api/courses', courseApiPayload([
         'duration' => 4294967296,
     ]));
@@ -162,6 +176,9 @@ it('rejects a duration above the unsigned integer ceiling', function () {
 });
 
 it('accepts the fee and duration ceilings themselves', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user, 'sanctum');
+
     // The boundary the two rejection tests above must sit just outside; a
     // `max` one unit too low would fail here while both of them still passed.
     $response = $this->postJson('/api/courses', courseApiPayload([
@@ -177,12 +194,16 @@ it('accepts the fee and duration ceilings themselves', function () {
         'id' => $response->json('data.id'),
         'fee' => '999999.99',
         'duration' => 4294967295,
+        'user_id' => $user->id,
     ]);
 
     expect($response->json('data.fee'))->toBe('999999.99');
 });
 
 it('stores is_active as false when the payload sends false', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user, 'sanctum');
+
     $response = $this->postJson('/api/courses', courseApiPayload([
         'is_active' => false,
     ]));
@@ -194,12 +215,16 @@ it('stores is_active as false when the payload sends false', function () {
     $this->assertDatabaseHas('courses', [
         'id' => $response->json('data.id'),
         'is_active' => 0,
+        'user_id' => $user->id,
     ]);
 
     expect($response->json('data.is_active'))->toBeFalse();
 });
 
 it('defaults is_active to true when the payload omits it', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user, 'sanctum');
+
     // `is_active` is optional, so `validated()` never carries it: the column
     // default writes 1 while the in-memory model has no attribute at all. Only
     // a re-read after the insert puts `true` in the 201 body rather than null.
@@ -215,10 +240,13 @@ it('defaults is_active to true when the payload omits it', function () {
     $this->assertDatabaseHas('courses', [
         'id' => $response->json('data.id'),
         'is_active' => 1,
+        'user_id' => $user->id,
     ]);
 });
 
 it('updates a course and reflects the change in the response and the database', function () {
+    $this->actingAs(User::factory()->create(), 'sanctum');
+
     $course = Course::factory()->create([
         'name' => 'Advanced Laravel',
         'fee' => 25000,
@@ -257,6 +285,8 @@ it('updates a course and reflects the change in the response and the database', 
 });
 
 it('accepts the update through PATCH, the other verb apiResource mounts', function () {
+    $this->actingAs(User::factory()->create(), 'sanctum');
+
     $course = Course::factory()->create([
         'fee' => 25000,
         'duration' => 12,
@@ -273,6 +303,8 @@ it('accepts the update through PATCH, the other verb apiResource mounts', functi
 });
 
 it('rejects an update with a blank name', function () {
+    $this->actingAs(User::factory()->create(), 'sanctum');
+
     $course = Course::factory()->create(['name' => 'Advanced Laravel']);
 
     $response = $this->putJson("/api/courses/{$course->id}", courseApiPayload([
@@ -285,6 +317,8 @@ it('rejects an update with a blank name', function () {
 });
 
 it('rejects an unknown difficulty on update', function () {
+    $this->actingAs(User::factory()->create(), 'sanctum');
+
     $course = Course::factory()->create(['difficulty' => 'Hard']);
 
     $response = $this->putJson("/api/courses/{$course->id}", courseApiPayload([
@@ -297,6 +331,8 @@ it('rejects an unknown difficulty on update', function () {
 });
 
 it('deletes a course and returns 204 with no body', function () {
+    $this->actingAs(User::factory()->create(), 'sanctum');
+
     $course = Course::factory()->create();
 
     $response = $this->deleteJson("/api/courses/{$course->id}");
@@ -309,6 +345,8 @@ it('deletes a course and returns 204 with no body', function () {
 });
 
 it('returns 404 when deleting an unknown course', function () {
+    $this->actingAs(User::factory()->create(), 'sanctum');
+
     $response = $this->deleteJson('/api/courses/999999');
 
     // The table was never populated, so only the lookup can produce the 404.
@@ -316,10 +354,13 @@ it('returns 404 when deleting an unknown course', function () {
 });
 
 it('rejects an invalid difficulty at the database level', function () {
+    $owner = User::factory()->create();
+
     // The API rule and the MySQL enum are separate guards; this one pins the
     // enum, so dropping the rule alone is still caught here.
     try {
         DB::table('courses')->insert([
+            'user_id' => $owner->id,
             'name' => 'Broken Row',
             'description' => 'Inserted past the request rules.',
             'duration' => 1,
@@ -335,4 +376,28 @@ it('rejects an invalid difficulty at the database level', function () {
     }
 
     $this->fail('The enum on courses.difficulty did not reject an unknown difficulty.');
+});
+
+it('rejects an unauthenticated store with 401', function () {
+    $response = $this->postJson('/api/courses', courseApiPayload());
+
+    $response->assertStatus(401);
+    expect(Course::count())->toBe(0);
+});
+
+it('ignores a spoofed user_id and stores the owner from the sanctum token', function () {
+    $owner = User::factory()->create();
+    $victim = User::factory()->create();
+    $this->actingAs($owner, 'sanctum');
+
+    $response = $this->postJson('/api/courses', courseApiPayload([
+        'user_id' => $victim->id,
+    ]));
+
+    $response->assertCreated();
+    $this->assertDatabaseHas('courses', [
+        'id' => $response->json('data.id'),
+        'user_id' => $owner->id,
+    ]);
+    expect(Course::query()->findOrFail($response->json('data.id'))->user_id)->toBe($owner->id);
 });

@@ -208,7 +208,8 @@ it('lets an admin manage a student they did not create', function () {
 
     signIn(User::factory()->admin()->create());
 
-    $this->get('/students')->assertOk()->assertSee('Ada Lovelace');
+    $this->get('/students')->assertOk();
+    $this->getJson('/students/data')->assertOk()->assertJsonFragment(['name' => 'Ada Lovelace']);
     $this->get("/students/{$student->id}")->assertOk()->assertSee('ada@example.com');
 
     $this->put("/students/{$student->id}", [
