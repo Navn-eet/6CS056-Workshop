@@ -563,6 +563,12 @@ it('renders the shared layout on every page', function () {
         "/courses/{$course->id}/edit",
     ];
 
+    // The stylesheet is loaded by @vite in the layout. The manifest names the
+    // built file, so this survives a rebuild that changes the hash while still
+    // failing if the layout stops loading the CSS entry.
+    $manifest = json_decode(file_get_contents(public_path('build/manifest.json')), true);
+    $stylesheet = asset('build/'.$manifest['resources/css/app.css']['file']);
+
     foreach ($pages as $url) {
         $content = $this->get($url)->assertOk()->getContent();
 
@@ -571,7 +577,7 @@ it('renders the shared layout on every page', function () {
         expect(substr_count($content, '<nav class="navbar">'))->toBe(1)
             ->and(substr_count($content, '<footer class="footer">'))->toBe(1)
             ->and($content)
-            ->toContain('<link rel="stylesheet" href="'.asset('css/app.css').'">')
+            ->toContain('<link rel="stylesheet" href="'.$stylesheet.'" />')
             ->toContain('href="'.route('students.index').'"')
             ->toContain('href="'.route('courses.index').'"')
             ->toContain('Training Institute Management System');
