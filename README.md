@@ -166,3 +166,18 @@ which `phpunit.xml` sets. The suite is 119 tests and 565 assertions: the create,
 delete paths for both registers, the numeric route patterns and the 404s they produce, sign-in,
 registration and sign-out, and the ownership rules — a 403 for another account's course, and the
 course list each role receives.
+
+| Create | Command |
+|---|---|
+| Basic controller | `php artisan make:controller StudentController` |
+| Web CRUD controller | `php artisan make:controller StudentController --resource` |
+| API CRUD controller | `php artisan make:controller Api/StudentController --api` |
+| Model | `php artisan make:model Student` |
+| Model with migration | `php artisan make:model Student -m` |
+| Migration | `php artisan make:migration create_students_table` |
+| Seeder | `php artisan make:seeder StudentSeeder` |
+| Factory | `php artisan make:factory StudentFactory --model=Student` |
+| Form request | `php artisan make:request Student/StoreStudentRequest` |
+| JSON resource | `php artisan make:resource StudentResource` |
+| Middleware | `php artisan make:middleware CheckRole` |
+| Policy | `php artisan make:policy CoursePolicy --model=Course` |
