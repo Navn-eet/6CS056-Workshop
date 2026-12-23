@@ -92,7 +92,7 @@
                     <td class="flex flex-wrap items-center gap-3 px-4 py-3">
                         <a href="/courses/${id}" class="text-blue-600 hover:underline">View</a>
                         <a href="/courses/${id}/edit" class="text-blue-600 hover:underline">Edit</a>
-                        <form action="/courses/${id}" method="POST" class="inline-form"
+                        <form action="/courses/${id}" method="POST" class="inline"
                               onsubmit="return confirm('Are you sure you want to delete this record?')">
                             <input type="hidden" name="_token" value="${escapeHtml(csrfToken)}">
                             <input type="hidden" name="_method" value="DELETE">
